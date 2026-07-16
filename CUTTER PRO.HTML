@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro ID & Passport Software - Harpreet Communications</title>
+    <!-- Cropper.js libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <!-- PDF.js libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    </script>
+    <style>
+        :root {
+            --primary: #003366;
+            --secondary: #ff9800;
+            --bg-color: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); margin: 0; padding: 0; }
+        
+        /* Header Settings */
+        .top-header { background-color: var(--primary); color: white; padding: 20px 0; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .top-header h1 { margin: 0; font-size: 36px; letter-spacing: 1px; }
+        .top-header p { margin: 5px 0 0 0; font-size: 16px; color: #ddd; }
+        
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        
+        /* Home Page Dashboard */
+        #home-page { text-align: center; }
+        .dashboard-title { font-size: 24px; color: #333; margin-bottom: 30px; }
+        .card-grid { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        
+        .tool-card {
+            background: white; border-radius: 12px; padding: 30px 15px; width: 220px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08); transition: all 0.3s ease; cursor: pointer; border-bottom: 5px solid transparent;
+        }
+        .tool-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.15); }
+        
+        .tool-card.aadhaar { border-bottom-color: #e53935; }
+        .tool-card.pan { border-bottom-color: #1e88e5; }
+        .tool-card.voter { border-bottom-color: #43a047; }
+        .tool-card.passport { border-bottom-color: #8e24aa; }
+        
+        .tool-icon { font-size: 45px; margin-bottom: 15px; }
+        .tool-card h3 { margin: 0; font-size: 20px; color: #333; }
+
+        /* Workspace Settings */
+        #workspace { display: none; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .workspace-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 25px; }
+        .workspace-header h2 { margin: 0; color: var(--primary); font-size: 26px; }
+        
+        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; }
+        .btn-back { background: #6c757d; color: white; }
+        .btn-upload { background: var(--secondary); color: black; padding: 12px 25px; font-size: 18px; margin: 20px 0; }
+        .btn-success { background: #28a745; color: white; margin: 5px; }
+        .btn-print { background: var(--primary); color: white; margin: 5px; }
+        .btn-danger { background: #dc3545; color: white; margin: 5px; }
+        .btn:hover { opacity: 0.9; }
+
+        #cropper-container { display: none; margin-top: 20px; padding-top: 20px; text-align: center; }
+        .image-wrapper { max-width: 100%; margin: 0 auto; border: 2px dashed #bbb; max-height: 500px; padding: 10px; background: #fafafa; }
+        img { max-width: 100%; }
+
+        /* Print Layout Basic Area */
+        #print-area { margin: 30px auto; background: white; padding: 10mm; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+        
+        /* -------------------------------------------
+           PASSPORT 4x2 GRID - SINGLE SHARED CUT LINE
+           ------------------------------------------- */
+        .passport-layout {
+            display: grid !important;
+            grid-template-columns: repeat(4, max-content); /* 4 Photos in a Row */
+            gap: 0; /* NO gap between photos */
+            justify-content: flex-start;
+            border-top: 1px dashed #000; /* Outer Top Border */
+            border-left: 1px dashed #000; /* Outer Left Border */
+            width: max-content;
+        }
+        
+        .passport-layout .cut-guide {
+            padding: 1.5mm;
+            border-right: 1px dashed #000; /* Single Right Border */
+            border-bottom: 1px dashed #000; /* Single Bottom Border */
+            background: #fff;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        /* -------------------------------------------
+           ID CARD FLEX LAYOUT (For Aadhaar/PAN)
+           ------------------------------------------- */
+        .id-layout {
+            display: flex !important;
+            flex-wrap: wrap;
+            gap: 2mm;
+            justify-content: flex-start;
+        }
+
+        .id-layout .cut-guide {
+            padding: 1.5mm; 
+            border: 1px dashed #000; /* Individual Border */
+            margin: 1mm; 
+            background: #fff;
+            text-align: center;
+        }
+
+        .card-label { font-size: 14px; font-weight: bold; color: #333; display: block; margin-bottom: 5px; }
+
+        /* ID Card Core Size */
+        .card-container { width: 85mm; height: 55mm; border: 1px solid #000; box-sizing: border-box; overflow: hidden; background: #fff; margin: 0 auto; }
+        .card-container img { width: 100%; height: 100%; object-fit: fill; }
+
+        /* Passport Core Size */
+        .passport-container { 
+            width: 35mm; 
+            height: 45mm; 
+            border: 1px solid #000; 
+            box-sizing: border-box; 
+            overflow: hidden; 
+            background: #fff; 
+            margin: 0 auto;
+        }
+        .passport-container img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Printing Adjustments */
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print, .top-header { display: none !important; }
+            
+            #print-area { box-shadow: none; padding: 0; margin: 0; }
+            .id-layout { display: flex !important; gap: 1mm; }
+            .passport-layout { 
+                display: grid !important; 
+                border-top: 1px dashed #000 !important; 
+                border-left: 1px dashed #000 !important; 
+            }
+            .passport-layout .cut-guide { 
+                border-right: 1px dashed #000 !important; 
+                border-bottom: 1px dashed #000 !important; 
+            }
+            .id-layout .cut-guide { border: 1px dashed #000 !important; }
+            .card-container, .passport-container { border: 1px solid #000 !important; } 
+            .card-label { display: none; } 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header no-print">
+        <h1>Harpreet Communications</h1>
+        <p>Est. 2018 | Jalandhar</p>
+    </div>
+
+    <div class="container no-print">
+        
+        <div id="home-page">
+            <h2 class="dashboard-title">Select Tool to Start Working</h2>
+            <div class="card-grid">
+                
+                <div class="tool-card aadhaar" onclick="openTool('Aadhaar Card Cutter', 'id')">
+                    <div class="tool-icon">🪪</div>
+                    <h3>Aadhaar Cutter</h3>
+                    <p style="color:#666; font-size: 13px;">Crop PDF to 85x55mm</p>
+                </div>
+
+                <div class="tool-card voter" onclick="openTool('Voter Card Cutter', 'id')">
+                    <div class="tool-icon">🗳️</div>
+                    <h3>Voter Card Cutter</h3>
+                    <p style="color:#666; font-size: 13px;">Crop PDF to 85x55mm</p>
+                </div>
+
+                <div class="tool-card pan" onclick="openTool('PAN Card Cutter', 'id')">
+                    <div class="tool-icon">💳</div>
+                    <h3>PAN Card Cutter</h3>
+                    <p style="color:#666; font-size: 13px;">Crop PDF to 85x55mm</p>
+                </div>
+                
+                <div class="tool-card passport" onclick="openTool('Passport Size Maker', 'passport')">
+                    <div class="tool-icon">📸</div>
+                    <h3>Passport Photo</h3>
+                    <p style="color:#666; font-size: 13px;">4x2 Grid (Merged Scissor Lines)</p>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="workspace">
+            <div class="workspace-header">
+                <h2 id="tool-title">Aadhaar Card Cutter</h2>
+                <button class="btn btn-back" onclick="goHome()">🔙 Back to Home</button>
+            </div>
+            
+            <div style="text-align: center;">
+                <label style="font-size: 18px; color: #333;" id="upload-label"><b>Upload Customer's PDF or Image File:</b></label><br>
+                <input type="file" id="file-upload" accept="application/pdf, image/*" class="btn btn-upload">
+            </div>
+
+            <div id="cropper-container">
+                <p style="font-size: 15px; color: #555;">Dabbe nu set karo te thalle ditte button daba ke generate karo.</p>
+                <div class="image-wrapper">
+                    <img id="crop-image" src="" alt="Document">
+                </div>
+                
+                <!-- ID Card Buttons -->
+                <div id="id-buttons" style="text-align: center; margin-top: 20px;">
+                    <button class="btn btn-success" onclick="cropIDCard('Front')">✂️ Crop as FRONT</button>
+                    <button class="btn btn-success" onclick="cropIDCard('Back')">✂️ Crop as BACK</button>
+                    <button class="btn btn-print" onclick="window.print()" style="margin-left: 20px;">🖨️ Print Document</button>
+                    <button class="btn btn-danger" onclick="clearPrintArea()">🗑️ Clear List</button>
+                </div>
+                
+                <!-- Passport Photo Buttons -->
+                <div id="passport-buttons" style="display: none; text-align: center; margin-top: 20px;">
+                    <button class="btn btn-success" onclick="generatePassportPhotos()">✂️ Generate 8 Photos (4x2 Grid)</button>
+                    <button class="btn btn-print" onclick="window.print()" style="margin-left: 20px;">🖨️ Print Photos</button>
+                    <button class="btn btn-danger" onclick="clearPrintArea()">🗑️ Clear List</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- The Area Where Final Cards/Photos Appear -->
+    <div id="print-area"></div>
+
+    <script>
+        let cropper;
+        let currentMode = 'id';
+
+        function openTool(title, mode) {
+            currentMode = mode;
+            document.getElementById('home-page').style.display = 'none';
+            document.getElementById('workspace').style.display = 'block';
+            document.getElementById('tool-title').innerText = title;
+            
+            let printArea = document.getElementById('print-area');
+            
+            if (mode === 'passport') {
+                document.getElementById('id-buttons').style.display = 'none';
+                document.getElementById('passport-buttons').style.display = 'block';
+                document.getElementById('upload-label').innerHTML = "<b>Upload Customer Photo (White BG + Black Border + Merged Cut Lines):</b>";
+                printArea.className = 'passport-layout'; // Sets to Grid
+            } else {
+                document.getElementById('id-buttons').style.display = 'block';
+                document.getElementById('passport-buttons').style.display = 'none';
+                document.getElementById('upload-label').innerHTML = "<b>Upload Customer's PDF or Image File:</b>";
+                printArea.className = 'id-layout'; // Sets to Flexbox
+            }
+
+            document.getElementById('file-upload').value = "";
+            document.getElementById('cropper-container').style.display = 'none';
+            clearPrintArea();
+            if (cropper) cropper.destroy();
+        }
+
+        function goHome() {
+            document.getElementById('workspace').style.display = 'none';
+            document.getElementById('home-page').style.display = 'block';
+            clearPrintArea();
+        }
+
+        document.getElementById('file-upload').addEventListener('change', function(e) {
+            let file = e.target.files[0];
+            if (!file) return;
+
+            let reader = new FileReader();
+            reader.onload = function(evt) {
+                if (file.type === 'application/pdf') {
+                    let typedarray = new Uint8Array(evt.target.result);
+                    loadPDFDocument(typedarray);
+                } else {
+                    setupCropper(evt.target.result);
+                }
+            };
+
+            if (file.type === 'application/pdf') {
+                reader.readAsArrayBuffer(file);
+            } else {
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function loadPDFDocument(typedarray, password = '') {
+            let options = { data: typedarray };
+            if (password) options.password = password;
+
+            pdfjsLib.getDocument(options).promise.then(function(pdf) {
+                pdf.getPage(1).then(function(page) {
+                    let scale = 3.0; 
+                    let viewport = page.getViewport({scale: scale});
+                    let canvas = document.createElement('canvas');
+                    let context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+
+                    page.render({canvasContext: context, viewport: viewport}).promise.then(function() {
+                        setupCropper(canvas.toDataURL('image/jpeg', 1.0));
+                    });
+                });
+            }).catch(function(err) {
+                if (err.name === 'PasswordException') {
+                    let userPassword = prompt("🔐 Is PDF file te password laga hai. Kripya password bharo:");
+                    if (userPassword) {
+                        loadPDFDocument(typedarray, userPassword);
+                    } else {
+                        document.getElementById('file-upload').value = ""; 
+                    }
+                } else {
+                    alert("Error: " + err.message);
+                }
+            });
+        }
+
+        function setupCropper(imgUrl) {
+            let img = document.getElementById('crop-image');
+            img.src = imgUrl;
+            document.getElementById('cropper-container').style.display = 'block';
+
+            if (cropper) { cropper.destroy(); }
+            
+            let ratio = currentMode === 'passport' ? (35 / 45) : (85 / 55);
+
+            cropper = new Cropper(img, {
+                aspectRatio: ratio,
+                viewMode: 1,
+                autoCropArea: currentMode === 'passport' ? 0.6 : 0.4,
+                zoomable: false
+            });
+        }
+        
+        function getWhiteCanvas(rawCanvas) {
+            let canvas = document.createElement('canvas');
+            canvas.width = rawCanvas.width;
+            canvas.height = rawCanvas.height;
+            let ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(rawCanvas, 0, 0); 
+            return canvas;
+        }
+
+        function cropIDCard(label) {
+            if (!cropper) return;
+            let rawCanvas = cropper.getCroppedCanvas({ width: 1004, height: 650 });
+            let finalCanvas = getWhiteCanvas(rawCanvas); 
+            
+            let printArea = document.getElementById('print-area');
+            
+            let guideWrapper = document.createElement('div');
+            guideWrapper.className = 'cut-guide';
+            guideWrapper.innerHTML = '<span class="card-label">' + label + ' Side</span>';
+
+            let cardDiv = document.createElement('div');
+            cardDiv.className = 'card-container';
+            
+            let img = document.createElement('img');
+            img.src = finalCanvas.toDataURL('image/jpeg', 1.0);
+            
+            cardDiv.appendChild(img);
+            guideWrapper.appendChild(cardDiv);
+            printArea.appendChild(guideWrapper);
+
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function generatePassportPhotos() {
+            if (!cropper) return;
+            let rawCanvas = cropper.getCroppedCanvas({ width: 413, height: 531 });
+            let finalCanvas = getWhiteCanvas(rawCanvas); 
+            
+            let printArea = document.getElementById('print-area');
+            printArea.innerHTML = '';
+            
+            for(let i = 0; i < 8; i++) {
+                let guideWrapper = document.createElement('div');
+                guideWrapper.className = 'cut-guide';
+                
+                let cardDiv = document.createElement('div');
+                cardDiv.className = 'passport-container';
+                
+                let img = document.createElement('img');
+                img.src = finalCanvas.toDataURL('image/jpeg', 1.0);
+                
+                cardDiv.appendChild(img);
+                guideWrapper.appendChild(cardDiv);
+                printArea.appendChild(guideWrapper);
+            }
+
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function clearPrintArea() {
+            document.getElementById('print-area').innerHTML = '';
+        }
+    </script>
+</body>
+</html>
